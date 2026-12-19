@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% from 'ui.html' import error_text, errors_for, amount %}
+{% block heading %}{% endblock %}
+{% block content %}
+<section class="panel form-panel">
+  <div class="section-head">
+    <h1 id="form-title">{{ self.title() }}</h1>
+    <a class="close" href="{{ back|default(url_for('web.subscriptions')) }}" data-cancel aria-label="Закрыть">{{ icon('close') }}</a>
+  </div>
+  {% if config.DEMO %}<p class="demo">{{ icon('study') }}Учебные данные</p>{% endif %}
+  <form method="post" action="{{ request.full_path }}" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {% block fields %}{% endblock %}
+    <div class="form-actions">
+      <a class="button" href="{{ back|default(url_for('web.subscriptions')) }}" data-cancel>Отмена</a>
+      <button class="button primary" type="submit">{% block submit %}Сохранить{% endblock %}</button>
+    </div>
+  </form>
+</section>
+{% endblock %}

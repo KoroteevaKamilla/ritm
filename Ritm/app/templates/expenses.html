@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% from 'ui.html' import amount %}
+{% from 'ui.html' import filters with context %}
+{% block title %}Расходы{% endblock %}
+{% block content %}
+{{ filters(start, end, errors) }}
+{% if not errors %}
+<section class="panel report">
+  <div class="report-total">
+    <h2>Оплачено за период</h2>
+    <strong>{{ amount(total) }}</strong>
+    <p>По фактической дате оплаты</p>
+  </div>
+  {% if bars %}
+  <div class="bars">
+    {% for bar in bars %}
+      <div class="bar-row">
+        <span>{{ (bar.month ~ '-01')|date_ru('month') }}</span>
+        <span class="track" aria-hidden="true"><span style="width: {{ bar.width }}%"></span></span>
+        {{ amount(bar.amount) }}
+      </div>
+    {% endfor %}
+  </div>
+  {% else %}
+    <div class="empty">
+      <h2>За этот период оплат нет</h2>
+      <p>Измените даты или отметьте оплату в календаре.</p>
+      <a class="link" href="{{ url_for('web.calendar') }}">Открыть календарь {{ icon('arrow') }}</a>
+    </div>
+  {% endif %}
+</section>
+{% endif %}
+{% endblock %}

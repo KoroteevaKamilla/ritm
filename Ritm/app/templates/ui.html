@@ -1,0 +1,58 @@
+{% macro icon(name) -%}
+<svg class="icon" aria-hidden="true"><use href="{{ url_for('static', filename='icons.svg') }}#{{ name }}"></use></svg>
+{%- endmacro %}
+
+{% macro identity(row) %}
+  {% set symbols = {'музыка':'music', 'хранение данных':'cloud', 'кино и сериалы':'movie',
+                    'книги':'book', 'дизайн':'design', 'связь':'phone', 'образование':'study', 'спорт':'sport'} %}
+  {% set symbol = symbols.get(row.category|lower, 'subscriptions') %}
+  <div class="identity">
+    <span class="tile {{ symbol }}">{{ icon(symbol) }}</span>
+    <div><strong>{{ row.name }}</strong><small>{{ row.category }}</small></div>
+  </div>
+{% endmacro %}
+
+{% macro amount(value) -%}
+<span class="amount">{{ value|money }} ₽</span>
+{%- endmacro %}
+
+{% macro add() %}
+<a class="button primary" href="{{ url_for('web.subscription_form') }}" data-dialog>{{ icon('plus') }}Добавить подписку</a>
+{% endmacro %}
+
+{% macro error_text(error, field) %}
+  {% if error %}<span role="alert" class="error" id="{{ field }}-error">{{ error }}</span>{% endif %}
+{% endmacro %}
+
+{% macro errors_for(error, field) -%}
+  {% if error %}aria-invalid="true" aria-describedby="{{ field }}-error"{% endif %}
+{%- endmacro %}
+
+{% macro filters(start, end, errors, status=none) %}
+<form class="filters" method="get" novalidate>
+  {% for key, text, value in [('start','С даты', start), ('end','По дату', end)] %}
+    <div class="field">
+      <label for="{{ key }}">{{ text }}</label>
+      <input type="date" name="{{ key }}" id="{{ key }}" value="{{ value }}" {{ errors_for(errors.get(key),key) }}>
+      {{ error_text(errors.get(key),key) }}
+    </div>
+  {% endfor %}
+  {% if status is not none %}
+    <div class="field">
+      <label for="status">Статус</label>
+      <select id="status" name="status" {{ errors_for(errors.status,'status') }}>
+        <option value="">Все статусы</option>
+        {% for key, text in states.items() %}<option value="{{ key }}" {% if status == key %}selected{% endif %}>{{ text }}</option>{% endfor %}
+      </select>
+      {{ error_text(errors.status,'status') }}
+    </div>
+  {% endif %}
+  <div class="filter-actions">
+    <button class="button primary" type="submit">Показать</button>
+    <a class="button" href="{{ request.path }}">Сбросить</a>
+  </div>
+  {% if status is not none %}
+    <a class="quick" href="{{ url_for('web.calendar', status='overdue') }}">{{ icon('alert') }}Все просроченные</a>
+  {% endif %}
+</form>
+{% endmacro %}

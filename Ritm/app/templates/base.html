@@ -1,0 +1,39 @@
+{% from 'ui.html' import icon, add %}
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Обзор{% endblock %} · Ритм</title>
+  <link rel="icon" href="{{ url_for('static',filename='mark.svg') }}">
+  <link rel="stylesheet" href="{{ url_for('static',filename='app.css') }}">
+  <script defer src="{{ url_for('static',filename='app.js') }}"></script>
+</head>
+<body>
+<header class="top">
+  <div class="wrap top-inner">
+    <a class="brand" href="{{ url_for('web.overview') }}"><img src="{{ url_for('static', filename='mark.svg') }}" width="36" height="36" alt="">Ритм</a>
+    <nav aria-label="Разделы">
+      {% for page, title in [('overview','Обзор'),('subscriptions','Подписки'),('calendar','Календарь'),('expenses','Расходы')] %}
+        <a href="{{ url_for('web.' ~ page) }}" {% if request.endpoint == 'web.' ~ page %}aria-current="page"{% endif %}>{{ icon(page) }}{{ title }}</a>
+      {% endfor %}
+    </nav>
+    {{ add() }}
+  </div>
+</header>
+<main class="wrap">
+  {% for message in get_flashed_messages() %}
+    <div class="flash" role="status">{{ icon('check') }}{{ message }}<button aria-label="Закрыть сообщение" data-dismiss>{{ icon('close') }}</button></div>
+  {% endfor %}
+  {% block heading %}
+    <div class="heading">
+      <h1>{{ self.title() }}</h1>
+      {% if config.DEMO %}<span class="demo">{{ icon('study') }}Учебные данные</span>{% endif %}
+      <span class="today">{{ icon('calendar') }}{{ weekdays[today.weekday()]|capitalize }}, {{ today|date_ru('full') }}</span>
+    </div>
+  {% endblock %}
+  {% block content %}{% endblock %}
+</main>
+<dialog aria-labelledby="form-title"></dialog>
+</body>
+</html>

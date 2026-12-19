@@ -1,0 +1,11 @@
+{% extends 'form.html' %}
+{% block title %}{{ 'Возобновить подписку?' if resume else 'Приостановить подписку?' }}{% endblock %}
+{% block fields %}
+  <p class="summary"><strong>{{ sub.name }}</strong>{{ amount(sub.amount_kopecks) }}</p>
+  {% if resume %}
+    <p>Платежи продолжатся с сегодняшнего дня по исходному расписанию. Прошедшие дни паузы останутся пустыми.</p>
+  {% else %}
+    <p>Ожидаемые платежи с завтрашнего дня будут удалены из плана. Сегодняшние, прошлые, оплаченные и пропущенные платежи сохранятся.</p>
+  {% endif %}
+{% endblock %}
+{% block submit %}{{ 'Возобновить' if resume else 'Приостановить' }}{% endblock %}

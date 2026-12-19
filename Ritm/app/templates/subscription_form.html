@@ -1,0 +1,39 @@
+{% extends 'form.html' %}
+{% block title %}{{ 'Изменить подписку' if sub else 'Новая подписка' }}{% endblock %}
+{% block fields %}
+  <p class="subtle">Все поля обязательны</p>
+  {% if not sub %}<input type="hidden" name="creation_key" value="{{ form.creation_key }}">{% endif %}
+  {% for key, title, size in [('name','Название',100), ('category','Категория',60), ('amount','Сумма, ₽',13)] %}
+    <div class="field">
+      <label for="{{ key }}">{{ title }}</label>
+      <input id="{{ key }}" name="{{ key }}" value="{{ form.get(key,'') }}" required maxlength="{{ size }}"
+        {% if key == 'amount' %}inputmode="decimal" placeholder="0,00"{% elif key == 'category' %}list="categories"{% endif %}
+        {{ errors_for(errors.get(key),key) }}>
+      {{ error_text(errors.get(key),key) }}
+    </div>
+  {% endfor %}
+  <datalist id="categories">
+    {% for category in categories %}<option value="{{ category }}"></option>{% endfor %}
+  </datalist>
+  {% if not sub %}
+    <div class="pair">
+      <div class="field">
+        <label for="period">Период</label>
+        <select id="period" name="period" required {{ errors_for(errors.period,'period') }}>
+          <option value="month" {% if form.period == 'month' %}selected{% endif %}>Раз в месяц</option>
+          <option value="year" {% if form.period == 'year' %}selected{% endif %}>Раз в год</option>
+        </select>
+        {{ error_text(errors.period,'period') }}
+      </div>
+      <div class="field">
+        <label for="first_charge_date">Первое списание</label>
+        <input type="date" id="first_charge_date" name="first_charge_date" required value="{{ form.first_charge_date }}" {{ errors_for(errors.first_charge_date,'first_charge_date') }}>
+        {{ error_text(errors.first_charge_date,'first_charge_date') }}
+      </div>
+    </div>
+    <p class="subtle">План строится на 12 месяцев вперёд. Прошедшие даты пропускаются.</p>
+  {% else %}
+    <p class="info">{{ 'Ежемесячно' if sub.period == 'month' else 'Ежегодно' }} с {{ sub.first_charge_date|date_ru('numeric') }}. Период и дата первого списания закреплены при создании. Новая цена действует на ожидаемые платежи с завтрашнего дня.</p>
+  {% endif %}
+{% endblock %}
+{% block submit %}{{ 'Сохранить' if sub else 'Добавить подписку' }}{% endblock %}

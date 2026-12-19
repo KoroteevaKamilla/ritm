@@ -1,0 +1,14 @@
+{% extends 'form.html' %}
+{% block title %}{{ 'Отметить оплату' if pay else 'Пропустить платёж?' }}{% endblock %}
+{% block fields %}
+  <p class="summary"><span><strong>{{ item.name }}</strong><small>По плану {{ item.planned_date|date_ru('full') }}</small></span>{{ amount(item.amount_kopecks) }}</p>
+  {% if pay %}
+    <div class="field">
+      <label for="paid_date">Фактическая дата оплаты (обязательно)</label>
+      <input type="date" name="paid_date" id="paid_date" value="{{ value }}" max="{{ today }}" required {{ errors_for(error,'paid_date') }}>
+      {{ error_text(error, 'paid_date') }}
+    </div>
+  {% else %}<p>Пропущенный платёж не войдёт в расходы.</p>{% endif %}
+  <p class="subtle">После подтверждения изменить статус будет нельзя.</p>
+{% endblock %}
+{% block submit %}{{ 'Подтвердить оплату' if pay else 'Пропустить' }}{% endblock %}

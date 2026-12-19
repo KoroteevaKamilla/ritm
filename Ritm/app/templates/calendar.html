@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% from 'ui.html' import identity, amount %}
+{% from 'ui.html' import filters with context %}
+{% block title %}Календарь платежей{% endblock %}
+{% block content %}
+{{ filters(start, end, errors, status) }}
+{% for group in rows|groupby('month') %}
+  <section class="panel schedule">
+    <h2>{{ group.grouper|date_ru('month') }}</h2>
+    <div class="scroll" tabindex="0" role="region" aria-label="{{ group.grouper|date_ru('month') }}">
+      <table>
+        <thead><tr><th>Плановая дата</th><th>Подписка</th><th class="right">Сумма</th><th>Статус</th><th>Дата оплаты</th><th class="right">Действия</th></tr></thead>
+        <tbody>
+        {% for row in group.list %}
+          <tr>
+            <td><span class="mobile-label">По плану</span>{{ row.planned_date|date_ru('numeric') }}</td>
+            <td>{{ identity(row) }}</td>
+            <td class="right">{{ amount(row.amount_kopecks) }}</td>
+            <td><span class="state {{ row.state }}">{{ states[row.state] }}</span></td>
+            <td class="{{ 'desktop-only' if not row.paid_date }}"><span class="mobile-label">Дата оплаты</span>{{ row.paid_date|date_ru('numeric') if row.paid_date else '—' }}</td>
+            <td class="{{ 'desktop-only' if row.status != 'pending' }}">
+              {% if row.status == 'pending' %}
+              <div class="controls">
+                {% for action, label in [('pay','Отметить оплату'), ('skip','Пропустить')] %}
+                  <a class="button compact {{ 'tinted' if action == 'pay' else '' }}" data-dialog
+                     href="{{ url_for('web.payment_form', payment_id=row.id, action=action, start=start, end=end, status=status) }}">{{ label }}</a>
+                {% endfor %}
+              </div>
+              {% else %}<div class="right">—</div>{% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+{% else %}
+  {% if not errors %}
+    <div class="panel empty">
+      {% if status or start or end %}
+        <h2>{{ 'Просроченных платежей нет' if status == 'overdue' else 'Нет платежей по этим условиям' }}</h2>
+        <a class="link" href="{{ url_for('web.calendar') }}">Все платежи {{ icon('arrow') }}</a>
+      {% else %}<h2>В календаре пока нет платежей</h2>{{ add() }}{% endif %}
+    </div>
+  {% endif %}
+{% endfor %}
+{% endblock %}

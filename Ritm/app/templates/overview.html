@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% from 'ui.html' import identity, amount %}
+{% block content %}
+<section class="stats" aria-label="Показатели подписок">
+  <a class="metric balance" href="{{ url_for('web.subscriptions') }}">
+    <svg class="engraving" viewBox="0 0 220 160" aria-hidden="true" fill="none" stroke="currentColor">
+      {% for i in range(32) %}
+        <path d="M{{ 2*i }} 185 C100 {{ 150-i*3 }} 106 {{ 196-i*6 }} 155 {{ 72+i*3 }} S210 {{ 8+i*4 }} 255 {{ -20+i*3 }}"/>
+      {% endfor %}
+    </svg>
+    <span class="label">{{ icon('repeat') }}Месячная нагрузка</span>
+    <strong>{{ amount(cost) }}</strong>
+    <span class="hint">Активных подписок · {{ active }}</span>
+  </a>
+  <a class="metric" href="{{ url_for('web.expenses', start=today.replace(day=1), end=today) }}">
+    <span class="label">{{ icon('wallet') }}Оплачено за месяц</span>
+    <strong>{{ amount(paid) }}</strong>
+    <span class="hint">{{ today|date_ru('month') }}</span>
+    <span class="corner">{{ icon('diagonal') }}</span>
+  </a>
+  <a class="metric {% if overdue %}late{% endif %}" href="{{ url_for('web.calendar',status='overdue') }}">
+    <span class="label">{{ icon('alert') }}Просрочено</span>
+    {% set n = overdue|length %}
+    <strong>{{ n }} {% if n % 10 == 1 and n % 100 != 11 %}платёж{% elif n % 10 in [2,3,4] and n % 100 not in [12,13,14] %}платежа{% else %}платежей{% endif %}</strong>
+    <span class="hint" {% if overdue %}role="alert"{% endif %}>{% if overdue %}Проверить просрочки {{ icon('arrow') }}{% else %}Всё в срок{% endif %}</span>
+  </a>
+</section>
+<div class="overview-grid">
+  <section class="panel upcoming">
+    <div class="section-head">
+      <h2>Ближайшие платежи</h2>
+      <a class="link" href="{{ url_for('web.calendar') }}">Все платежи {{ icon('arrow') }}</a>
+    </div>
+    {% if upcoming %}
+      <ul class="upcoming-list">
+        {% for row in upcoming %}
+          <li>
+            {{ identity(row) }}
+            <time class="when {% if row.planned_date == today.isoformat() %}now{% endif %}" datetime="{{ row.planned_date }}">{{ row.planned_date|date_ru('relative') }}</time>
+            {{ amount(row.amount_kopecks) }}
+            <a class="square pay" data-dialog aria-label="Отметить оплату — {{ row.name }}, {{ row.planned_date|date_ru }}" title="Отметить оплату"
+               href="{{ url_for('web.payment_form', payment_id=row.id, action='pay', source='overview') }}">{{ icon('check') }}</a>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <div class="empty">
+        <span class="empty-icon">{{ icon('subscriptions') }}</span>
+        {% if not subs %}
+          <h3>Добавьте первую подписку</h3>
+          <p>Укажите сумму и дату первого списания. Здесь появятся ближайшие платежи.</p>
+          {{ add() }}
+        {% else %}
+          <h3>Ближайших платежей нет</h3><a class="link" href="{{ url_for('web.subscriptions') }}">Перейти к подпискам {{ icon('arrow') }}</a>
+        {% endif %}
+      </div>
+    {% endif %}
+  </section>
+  <section class="panel mini" id="month">
+    <div class="section-head">
+      <h2>{{ month|date_ru('month') }}</h2>
+      <div class="arrows">
+        {% for delta, label, symbol in [(-1,'Предыдущий месяц','left'),(1,'Следующий месяц','right')] %}
+          {% if -12 <= offset + delta <= 12 %}
+            <a aria-label="{{ label }}" class="square" href="{{ url_for('web.overview', month=offset+delta, _anchor='month') }}">{{ icon(symbol) }}</a>
+          {% endif %}
+        {% endfor %}
+      </div>
+    </div>
+    <div class="days">
+      {% for day in ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'] %}<span class="weekday">{{ day }}</span>{% endfor %}
+      {% for week in weeks %}
+        {% for number in week %}
+          {% if number %}
+            {% set day = month.replace(day=number) %}
+            {% set marked = day.isoformat() in marks %}
+            <a href="{{ url_for('web.calendar',start=day,end=day) }}"
+               class="day {% if day == today %}selected{% endif %} {% if marked %}marked {{ 'missed' if day < today else '' }}{% endif %}"
+               aria-label="{{ day|date_ru('full') }}{% if marked %}, {{ 'просрочка' if day < today else 'ожидается платёж' }}{% endif %}" {% if day == today %}aria-current="date"{% endif %}>{{ number }}</a>
+          {% else %}<span></span>{% endif %}
+        {% endfor %}
+      {% endfor %}
+    </div>
+    <div class="legend"><span>Ожидается</span><span>Просрочен</span></div>
+  </section>
+</div>
+{% endblock %}
