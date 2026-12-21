@@ -11,7 +11,7 @@ class Conflict(ValueError):
 
 
 def subscription(db, sub_id):
-    return db.execute("SELECT * FROM subscriptions WHERE id = ?", (sub_id,)).fetchone()
+    return db.execute("SELECT * FROM subscriptions WHERE id = ? AND is_deleted = 0", (sub_id,)).fetchone()
 
 
 def payment(db, payment_id):
@@ -58,10 +58,12 @@ def create_subscription(db, values, today):
 def edit_subscription(db, sub_id, values, today):
     with transaction(db):
         amount = values["amount_kopecks"]
-        db.execute("""
+        changed = db.execute("""
             UPDATE subscriptions SET name = ?, category = ?, amount_kopecks = ?
-            WHERE id = ?
+            WHERE id = ? AND is_deleted = 0
         """, (values["name"], values["category"], amount, sub_id))
+        if not changed.rowcount:
+            raise Conflict("Подписка уже удалена.")
         db.execute("""
             UPDATE payments SET amount_kopecks = ?
             WHERE subscription_id = ? AND status = 'pending' AND planned_date > ?
@@ -73,7 +75,7 @@ def change_activity(db, sub_id, active, today):
         changed = db.execute("""
             UPDATE subscriptions SET is_active = ?,
                 resumed_on = CASE WHEN ? THEN ? ELSE resumed_on END
-            WHERE id = ? AND is_active <> ?
+            WHERE id = ? AND is_active <> ? AND is_deleted = 0
         """, (active, active, today.isoformat(), sub_id, active))
         if not changed.rowcount:
             raise Conflict("Статус подписки уже изменился. Обновите список подписок.")
@@ -84,6 +86,20 @@ def change_activity(db, sub_id, active, today):
                 DELETE FROM payments
                 WHERE subscription_id = ? AND status = 'pending' AND planned_date > ?
             """, (sub_id, today.isoformat()))
+
+
+def delete_subscription(db, sub_id, today):
+    with transaction(db):
+        changed = db.execute("""
+            UPDATE subscriptions SET is_deleted = 1, is_active = 0
+            WHERE id = ? AND is_deleted = 0
+        """, (sub_id,))
+        if not changed.rowcount:
+            raise Conflict("Подписка уже удалена.")
+        db.execute("""
+            DELETE FROM payments
+            WHERE subscription_id = ? AND status = 'pending' AND planned_date >= ?
+        """, (sub_id, today.isoformat()))
 
 
 def finish_payment(db, payment_id, status, paid_date, today):

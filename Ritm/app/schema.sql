@@ -6,6 +6,7 @@ CREATE TABLE IF NOT EXISTS subscriptions (
     period TEXT NOT NULL CHECK (period IN ('month', 'year')),
     first_charge_date TEXT NOT NULL CHECK (date(first_charge_date, '+0 days') IS first_charge_date),
     is_active INTEGER NOT NULL DEFAULT 1 CHECK (is_active IN (0, 1)),
+    is_deleted INTEGER NOT NULL DEFAULT 0 CHECK (is_deleted IN (0, 1) AND (is_deleted = 0 OR is_active = 0)),
     resumed_on TEXT CHECK (resumed_on IS NULL OR date(resumed_on, '+0 days') IS resumed_on),
     creation_key TEXT NOT NULL UNIQUE
 ) STRICT;

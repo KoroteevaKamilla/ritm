@@ -76,6 +76,10 @@ nav [aria-current], .button.tinted { color: var(--accent); background: var(--tin
 .button:hover, .square:hover { background: #f1f5f3; border-color: #b7c8c0 }
 .button.primary { color: white; border-color: transparent; background: var(--accent) }
 .button.primary:hover { background: #044b3d }
+.button.delete { color: var(--red) }
+.button.delete:hover { background: #fef0ee; border-color: #e9c5c2 }
+.form-panel form[action*="/delete"] .primary { background: var(--red) }
+.form-panel form[action*="/delete"] .primary:hover { background: #902a26 }
 .square, .compact { min-height: 34px; border-radius: 8px }
 .square { width: 34px; padding: 0; color: var(--secondary) }
 .compact { font-size: 13px; padding: 0 12px }

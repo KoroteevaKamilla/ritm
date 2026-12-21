@@ -72,7 +72,7 @@ def overview():
     if not -12 <= offset <= 12:
         abort(400)
     operations.extend_plan(db, today)
-    subs = db.execute("SELECT * FROM subscriptions").fetchall()
+    subs = db.execute("SELECT * FROM subscriptions WHERE is_deleted = 0").fetchall()
     active = sum(row["is_active"] for row in subs)
     paid = facts(db, today.replace(day=1).isoformat(), today.isoformat())
     due = db.execute("""
@@ -98,7 +98,8 @@ def subscriptions():
         SELECT s.*, (SELECT min(p.planned_date) FROM payments p
                      WHERE p.subscription_id = s.id AND p.status = 'pending'
                        AND p.planned_date >= ?) AS upcoming
-        FROM subscriptions s ORDER BY s.is_active DESC, upcoming IS NULL, upcoming, s.id
+        FROM subscriptions s WHERE s.is_deleted = 0
+        ORDER BY s.is_active DESC, upcoming IS NULL, upcoming, s.id
     """, (g.today.isoformat(),)).fetchall()
     return render_template("subscriptions.html", subs=rows)
 
@@ -150,9 +151,21 @@ def subscription_form(sub_id=None):
                 operations.create_subscription(get_db(), values, g.today)
                 flash("Подписка добавлена")
             return redirect(url_for("web.subscriptions"), code=303)
-    categories = [r[0] for r in get_db().execute("SELECT DISTINCT category FROM subscriptions ORDER BY category")]
+    categories = [r[0] for r in get_db().execute(
+        "SELECT DISTINCT category FROM subscriptions WHERE is_deleted = 0 ORDER BY category"
+    )]
     return render_template("subscription_form.html", sub=sub, form=form, errors=errors,
                            categories=categories), 422 if errors else 200
+
+
+@web.route("/subscriptions/<int:sub_id>/delete", methods=["GET", "POST"])
+def delete_subscription(sub_id):
+    sub = get_record(operations.subscription, sub_id)
+    if request.method == "POST":
+        operations.delete_subscription(get_db(), sub_id, g.today)
+        flash("Подписка удалена. История платежей сохранена.")
+        return redirect(url_for("web.subscriptions"), code=303)
+    return render_template("delete_subscription.html", sub=sub)
 
 
 @web.route("/subscriptions/<int:sub_id>/<action>", methods=["GET", "POST"])

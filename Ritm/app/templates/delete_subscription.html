@@ -1,0 +1,9 @@
+{% extends 'form.html' %}
+{% block title %}Удалить подписку?{% endblock %}
+{% block fields %}
+  <p class="summary"><strong>{{ sub.name }}</strong>{{ amount(sub.amount_kopecks) }}</p>
+  <p>Подписка исчезнет из списка. Ожидаемые платежи на сегодня и будущие даты будут удалены.</p>
+  <p>Прошлые платежи, включая просрочки, а также все оплаты и пропуски сохранятся в календаре.</p>
+  <p class="subtle">Возобновить удалённую подписку нельзя.</p>
+{% endblock %}
+{% block submit %}Удалить подписку{% endblock %}

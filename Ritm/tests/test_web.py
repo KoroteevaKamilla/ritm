@@ -133,3 +133,32 @@ def test_working_db_rejects_demo(app, db):
     result = app.test_cli_runner().invoke(args=["seed-demo"])
     assert result.exit_code != 0 and "APP_DEMO" in result.output
     assert not db.execute("SELECT 1 FROM subscriptions").fetchone()
+
+
+@pytest.mark.parametrize("paused", [True, False])
+def test_delete_preserves_history_and_stays_deleted(app, client, db, config, paused):
+    form = valid_form(client)
+    token = dict(csrf_token=form["csrf_token"])
+    client.post("/subscriptions/new", data=form)
+    app.config["TODAY"] = lambda: date(2026, 4, 30)
+    client.post("/payments/3/pay", data=dict(token, paid_date="2026-04-30"))
+    client.post("/payments/4/skip", data=token)
+    if paused:
+        client.post("/subscriptions/1/pause", data=token)
+    url = "/subscriptions/1/delete"
+    assert url in client.get("/subscriptions").text
+    assert "Удалить подписку?" in client.get(url).text
+    assert client.post(url).status_code == 400
+    assert "Альбом" in client.get("/subscriptions").text
+    assert client.post(url, data=token).status_code == 303
+    assert client.post(url, data=token).status_code == 404
+    assert client.post("/subscriptions/1/resume", data=token).status_code == 404
+    reopened = create_app(dict(config, TODAY=app.config["TODAY"])).test_client()
+    assert "Альбом" not in reopened.get("/subscriptions").text
+    assert "Активных подписок · 0" in reopened.get("/").text
+    assert "500,00 ₽" in reopened.get("/expenses").text
+    assert "Альбом" in reopened.get("/calendar?status=overdue").text
+    rows = db.execute("SELECT planned_date, status FROM payments ORDER BY planned_date")
+    assert [tuple(row) for row in rows] == [
+        ("2026-03-31", "pending"), ("2026-05-31", "paid"), ("2026-06-30", "skipped")
+    ]

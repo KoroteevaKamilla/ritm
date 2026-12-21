@@ -19,6 +19,7 @@
               <div class="controls">
                 <a class="square" title="Изменить" aria-label="Изменить — {{ sub.name }}" data-dialog href="{{ url_for('web.subscription_form', sub_id=sub.id) }}">{{ icon('edit') }}</a>
                 <a class="button compact" data-dialog href="{{ url_for('web.activity', sub_id=sub.id, action=action) }}">{{ icon(action) }}{{ label }}</a>
+                <a class="button compact delete" data-dialog href="{{ url_for('web.delete_subscription', sub_id=sub.id) }}" aria-label="Удалить подписку {{ sub.name }}">Удалить</a>
               </div>
             </td>
           </tr>

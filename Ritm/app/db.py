@@ -30,4 +30,12 @@ def transaction(db):
 
 def init_db():
     schema = Path(__file__).with_name("schema.sql").read_text(encoding="utf-8")
-    get_db().executescript(schema)
+    db = get_db()
+    db.executescript(schema)
+    with transaction(db):
+        columns = {row["name"] for row in db.execute("PRAGMA table_info(subscriptions)")}
+        if "is_deleted" not in columns:
+            db.execute("""
+                ALTER TABLE subscriptions ADD COLUMN is_deleted INTEGER NOT NULL DEFAULT 0
+                CHECK (is_deleted IN (0, 1) AND (is_deleted = 0 OR is_active = 0))
+            """)
