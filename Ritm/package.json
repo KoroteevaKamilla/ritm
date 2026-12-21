@@ -1,0 +1,8 @@
+{
+  "name": "ritm",
+  "private": true,
+  "scripts": {
+    "dev": "node dev.cjs",
+    "demo": "node dev.cjs seed-demo"
+  }
+}
